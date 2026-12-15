@@ -1,0 +1,1627 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>🏟️ 흥부쌤의 강당 만능 툴킷</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans KR & Jua (fallback) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    /* 제목/배지용 폰트: 학교안심 둥근미소 (눈누 CDN) */
+    @font-face {
+      font-family: 'HakgyoansimDunggeunmiso';
+      src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/2408-5@1.0/HakgyoansimDunggeunmisoTTF-R.woff2') format('woff2');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'HakgyoansimDunggeunmiso';
+      src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/2408-5@1.0/HakgyoansimDunggeunmisoTTF-B.woff2') format('woff2');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --font-display: 'HakgyoansimDunggeunmiso', 'Jua', sans-serif;
+      --font-body: 'Noto Sans KR', sans-serif;
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-body);
+      background-color: #020617; /* slate-950 */
+      color: #F8FAFC;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior: none;
+    }
+
+    .font-display {
+      font-family: var(--font-display);
+      letter-spacing: -0.01em;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* 입체 터치 버튼 */
+    .btn-tactile {
+      transition: transform 0.08s ease, filter 0.12s ease;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .btn-tactile:active {
+      transform: scale(0.95);
+      filter: brightness(1.1);
+    }
+
+    /* 숫자 팝 애니메이션 */
+    @keyframes numPop {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.22); }
+      100% { transform: scale(1); }
+    }
+    .animate-num-pop {
+      animation: numPop 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* 10초 미만 긴급 깜빡임 */
+    @keyframes urgentFlash {
+      0%, 100% { background-color: #991B1B; }
+      50% { background-color: #DC2626; }
+    }
+    .animate-urgent-bg {
+      animation: urgentFlash 0.65s ease-in-out infinite;
+    }
+
+    /* 동전 회전 애니메이션 */
+    @keyframes coinSpin {
+      0% { transform: rotateY(0deg) scale(1); }
+      50% { transform: rotateY(900deg) scale(1.25); }
+      100% { transform: rotateY(1800deg) scale(1); }
+    }
+    .animate-coin {
+      animation: coinSpin 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* 효과음 타일 파동 */
+    @keyframes tilePulse {
+      0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.65); }
+      100% { box-shadow: 0 0 0 18px rgba(255, 255, 255, 0); }
+    }
+    .animate-tile-pulse {
+      animation: tilePulse 0.45s ease-out;
+    }
+
+    /* 가로 모드(Landscape) 전광판 최적화 */
+    @media (orientation: landscape) and (max-height: 560px) {
+      .landscape-compact-header { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+      .landscape-compact-nav { padding-top: 0.2rem; padding-bottom: 0.2rem; }
+      .landscape-hide-label { display: none; }
+    }
+  </style>
+</head>
+<body class="h-dvh flex flex-col overflow-hidden bg-slate-950 text-slate-50 select-none">
+
+  <!-- ==================== 상단 슬림 고정 헤더 ==================== -->
+  <header class="landscape-compact-header shrink-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-3 py-2 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2 min-w-0">
+      <span class="text-xl sm:text-2xl shrink-0">🏟️</span>
+      <h1 class="font-display font-bold text-base sm:text-xl text-white truncate">강당 만능 툴킷</h1>
+    </div>
+
+    <div class="flex items-center gap-1.5 shrink-0">
+      <!-- 화면 꺼짐 방지 (Wake Lock) -->
+      <button id="btn-wakelock" onclick="toggleWakeLock()" title="화면 꺼짐 방지"
+        class="btn-tactile px-2.5 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-300 flex items-center gap-1">
+        <span id="wakelock-icon">💡</span>
+        <span class="hidden sm:inline" id="wakelock-text">화면유지</span>
+      </button>
+
+      <!-- 전체화면 토글 -->
+      <button id="btn-fullscreen" onclick="toggleFullscreen()" title="전체화면"
+        class="btn-tactile w-9 h-9 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-sm text-slate-200">
+        ⛶
+      </button>
+
+      <!-- 음소거 토글 -->
+      <button id="btn-mute" onclick="toggleMute()" title="음소거"
+        class="btn-tactile w-9 h-9 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-base">
+        🔊
+      </button>
+
+      <!-- 퀵 미니 호루라기 -->
+      <button onclick="SFX.whistleShort(); showToast('삐이익~! 📣', 'amber')" title="즉시 호루라기"
+        class="btn-tactile px-3 h-9 rounded-xl bg-gradient-to-b from-amber-400 to-orange-500 text-slate-950 font-display font-bold text-sm shadow-md flex items-center gap-1">
+        <span>📣</span>
+        <span class="hidden sm:inline">호루라기</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== 메인 컨텐츠 영역 (스크롤/풀스크린 자동 대응) ==================== -->
+  <main id="main-stage" class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden relative flex flex-col">
+    <!-- 현재 선택된 탭의 UI가 여기에 렌더링됩니다 -->
+  </main>
+
+  <!-- ==================== 하단 고정 네비게이션 바 (6개 탭) ==================== -->
+  <nav class="landscape-compact-nav shrink-0 z-30 bg-slate-900/95 backdrop-blur border-t border-slate-800 px-1.5 py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]">
+    <div id="bottom-nav" class="max-w-3xl mx-auto grid grid-cols-6 gap-1">
+      <!-- JS로 동적 렌더링 -->
+    </div>
+  </nav>
+
+  <!-- ==================== 토스트 알림 컨테이너 ==================== -->
+  <div id="toast-container" class="fixed top-14 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-1.5 pointer-events-none w-max max-w-[90vw]"></div>
+
+  <!-- ==================== 커스텀 확인 모달 (confirm 대체) ==================== -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-slate-900 border-2 border-slate-700 rounded-3xl max-w-xs w-full p-5 text-center shadow-2xl space-y-4">
+      <div class="text-4xl">⚠️</div>
+      <h3 id="confirm-title" class="font-display font-bold text-xl text-white">확인</h3>
+      <p id="confirm-msg" class="text-sm text-slate-300 leading-relaxed"></p>
+      <div class="flex gap-2.5 pt-1">
+        <button onclick="resolveConfirm(false)" class="btn-tactile flex-1 py-3 rounded-2xl bg-slate-800 text-slate-300 font-bold text-sm">취소</button>
+        <button onclick="resolveConfirm(true)" class="btn-tactile flex-1 py-3 rounded-2xl bg-rose-600 text-white font-bold text-sm shadow-lg">초기화</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 팀 이름 수정 모달 (prompt 대체) ==================== -->
+  <div id="edit-name-modal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-slate-900 border-2 border-slate-700 rounded-3xl max-w-xs w-full p-5 shadow-2xl space-y-4">
+      <h3 class="font-display font-bold text-xl text-white text-center">✏️ 팀 이름 바꾸기</h3>
+      <input id="edit-name-input" type="text" maxlength="12"
+        class="w-full px-4 py-3 rounded-2xl bg-slate-800 border-2 border-slate-600 focus:border-sky-400 outline-none text-white font-display text-lg text-center"
+        placeholder="팀 이름 입력" onkeydown="if(event.key==='Enter') saveTeamNameModal()">
+      <div class="flex gap-2.5">
+        <button onclick="closeTeamNameModal()" class="btn-tactile flex-1 py-2.5 rounded-2xl bg-slate-800 text-slate-300 font-bold text-sm">취소</button>
+        <button onclick="saveTeamNameModal()" class="btn-tactile flex-1 py-2.5 rounded-2xl bg-sky-500 text-white font-bold text-sm">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. Web Audio API 고출력 합성 효과음 & 진동 피드백 엔진
+       ========================================================================= */
+    const SFX = {
+      ctx: null,
+      muted: false,
+
+      init() {
+        try {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+        } catch (e) {}
+      },
+
+      vibrate(pattern = 20) {
+        try {
+          if (navigator.vibrate) navigator.vibrate(pattern);
+        } catch (e) {}
+      },
+
+      tone(freq, dur, type = 'sine', vol = 0.22, delay = 0) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const now = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(vol, now + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.02);
+        } catch (e) {}
+      },
+
+      noiseBurst(dur, filterFreq = 1200, vol = 0.3, delay = 0) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const sampleRate = this.ctx.sampleRate;
+          const length = Math.floor(sampleRate * dur);
+          const buffer = this.ctx.createBuffer(1, length, sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < length; i++) {
+            data[i] = Math.random() * 2 - 1;
+          }
+          const src = this.ctx.createBufferSource();
+          src.buffer = buffer;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.value = filterFreq;
+          filter.Q.value = 1.2;
+
+          const gain = this.ctx.createGain();
+          const now = this.ctx.currentTime + delay;
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          src.start(now);
+          src.stop(now + dur);
+        } catch (e) {}
+      },
+
+      // 기본 UI 터치음
+      click() { this.vibrate(12); this.tone(520, 0.06, 'triangle', 0.14); },
+      scoreUp() {
+        this.vibrate(25);
+        this.tone(587.33, 0.08, 'triangle', 0.24, 0);
+        this.tone(880, 0.13, 'triangle', 0.26, 0.06);
+      },
+      scoreDown() {
+        this.vibrate(15);
+        this.tone(360, 0.09, 'sine', 0.18, 0);
+      },
+      beep() {
+        this.vibrate(25);
+        this.tone(920, 0.12, 'square', 0.18);
+      },
+
+      // 호루라기 (트릴 변조)
+      whistle(duration = 0.4) {
+        this.vibrate(duration > 0.6 ? [80, 40, 120] : 50);
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc1 = this.ctx.createOscillator();
+          const osc2 = this.ctx.createOscillator();
+          const lfo = this.ctx.createOscillator();
+          const lfoGain = this.ctx.createGain();
+          const master = this.ctx.createGain();
+
+          osc1.type = 'sine';
+          osc2.type = 'triangle';
+          osc1.frequency.setValueAtTime(2800, now);
+          osc2.frequency.setValueAtTime(2980, now);
+
+          lfo.frequency.setValueAtTime(38, now);
+          lfoGain.gain.setValueAtTime(130, now);
+          lfo.connect(lfoGain);
+          lfoGain.connect(osc1.frequency);
+
+          master.gain.setValueAtTime(0.001, now);
+          master.gain.linearRampToValueAtTime(0.32, now + 0.03);
+          master.gain.setValueAtTime(0.32, now + duration - 0.08);
+          master.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+          osc1.connect(master);
+          osc2.connect(master);
+          master.connect(this.ctx.destination);
+
+          osc1.start(now); osc2.start(now); lfo.start(now);
+          osc1.stop(now + duration); osc2.stop(now + duration); lfo.stop(now + duration);
+        } catch (e) {}
+      },
+      whistleShort() { this.whistle(0.38); },
+      whistleLong() { this.whistle(1.35); },
+
+      // 출발 신호 ("준비~ 땅!")
+      startGun() {
+        this.vibrate([40, 600, 40, 600, 120]);
+        this.tone(660, 0.14, 'square', 0.2, 0);
+        this.tone(660, 0.14, 'square', 0.2, 0.65);
+        this.tone(1100, 0.18, 'square', 0.26, 1.3);
+        this.noiseBurst(0.28, 700, 0.55, 1.3);
+      },
+
+      // 집중 박수 (짝-짝-짝짝짝)
+      clapRhythm() {
+        this.vibrate([30, 220, 30, 220, 30, 100, 30, 100, 40]);
+        const times = [0, 0.32, 0.64, 0.80, 0.96];
+        times.forEach(t => {
+          this.noiseBurst(0.08, 1600, 0.45, t);
+          this.tone(220, 0.05, 'triangle', 0.18, t);
+        });
+      },
+
+      // 정답 / 성공 팡파르
+      correct() {
+        this.vibrate([30, 40, 60]);
+        this.tone(523.25, 0.12, 'triangle', 0.26, 0);
+        this.tone(659.25, 0.12, 'triangle', 0.26, 0.1);
+        this.tone(783.99, 0.14, 'triangle', 0.28, 0.2);
+        this.tone(1046.5, 0.35, 'triangle', 0.3, 0.3);
+      },
+
+      // 땡! (오답/아쉬움)
+      wrong() {
+        this.vibrate([80, 40, 80]);
+        this.tone(220, 0.18, 'sawtooth', 0.22, 0);
+        this.tone(175, 0.35, 'sawtooth', 0.22, 0.18);
+      },
+
+      // 환호 & 박수
+      cheer() {
+        this.vibrate([40, 40, 40, 40, 100]);
+        this.correct();
+        for (let i = 0; i < 8; i++) {
+          this.noiseBurst(0.14, 1100 + Math.random() * 900, 0.25, 0.15 + i * 0.13);
+        }
+      },
+
+      // 종소리 (집합/정리)
+      bell() {
+        this.vibrate(45);
+        this.tone(880, 1.1, 'sine', 0.28, 0);
+        this.tone(1760, 0.7, 'sine', 0.14, 0);
+        this.tone(1320, 0.9, 'sine', 0.12, 0.02);
+      },
+
+      // 신호등 전용 효과음
+      trafficGreen() {
+        this.vibrate(30);
+        this.tone(523.25, 0.1, 'sine', 0.24, 0);
+        this.tone(783.99, 0.18, 'sine', 0.26, 0.09);
+      },
+      trafficYellow() {
+        this.vibrate([30, 60, 30]);
+        this.tone(620, 0.12, 'triangle', 0.24, 0);
+        this.tone(620, 0.12, 'triangle', 0.24, 0.18);
+      },
+      trafficRed() {
+        this.whistleShort();
+      }
+    };
+
+    /* =========================================================================
+       2. 전역 상태 관리 & LocalStorage 저장
+       ========================================================================= */
+    const STORAGE_KEY = 'heungbu_gym_toolkit_v1';
+
+    const DEFAULT_TEAMS = [
+      { id: 't1', name: '청팀', score: 0, sets: 0, bg: 'bg-blue-600', activeBg: 'active:bg-blue-500', border: 'border-blue-400', badge: 'bg-blue-800/80' },
+      { id: 't2', name: '백팀', score: 0, sets: 0, bg: 'bg-rose-600', activeBg: 'active:bg-rose-500', border: 'border-rose-400', badge: 'bg-rose-800/80' },
+      { id: 't3', name: '노랑팀', score: 0, sets: 0, bg: 'bg-amber-500', activeBg: 'active:bg-amber-400', border: 'border-amber-300', badge: 'bg-amber-700/80' },
+      { id: 't4', name: '초록팀', score: 0, sets: 0, bg: 'bg-emerald-600', activeBg: 'active:bg-emerald-500', border: 'border-emerald-400', badge: 'bg-emerald-800/80' }
+    ];
+
+    const DEFAULT_MISSIONS = [
+      '🐸 개구리 점프로 이동하기',
+      '🦀 게걸음으로 옆으로 걷기',
+      '🔙 뒤로 안전하게 걷기',
+      '🦩 한 발로 깡충깡충 뛰기',
+      '🏐 공 머리 위로 넘기기',
+      '🌀 제자리 3바퀴 돌고 출발',
+      '🤝 짝꿍과 손잡고 뛰기',
+      '🦵 무릎 높이 들며 제자리 뛰기',
+      '🐧 펭귄처럼 뒤뚱뒤뚱 걷기',
+      '⭐ 팔 벌려 높이뛰기 5회 후 출발'
+    ];
+
+    const state = {
+      activeTab: 'scoreboard', // scoreboard | timer | jumprope | traffic | sfx | picker
+      wakeLock: null,
+
+      // 1. 점수판
+      teamCount: 2,
+      teams: JSON.parse(JSON.stringify(DEFAULT_TEAMS)),
+      scoreHistory: [], // Undo 스택
+
+      // 2. 타이머
+      timerSubTab: 'countdown', // countdown | stopwatch | interval
+      cdDuration: 180,
+      cdLeft: 180,
+      cdRunning: false,
+      cdTimerId: null,
+
+      swElapsed: 0,
+      swStartAt: 0,
+      swRunning: false,
+      swTimerId: null,
+      swLaps: [],
+
+      ivWork: 40,
+      ivRest: 15,
+      ivRounds: 4,
+      ivCurRound: 1,
+      ivPhase: 'work', // work | rest | done
+      ivLeft: 40,
+      ivRunning: false,
+      ivTimerId: null,
+
+      // 3. 줄넘기
+      jrPlayers: 1, // 1 | 2 | 4
+      jrTimerMode: 0, // 0(자유) | 30 | 60
+      jrCounts: [0, 0, 0, 0],
+      jrLeft: 0,
+      jrRunning: false,
+      jrLocked: false,
+      jrTimerId: null,
+
+      // 4. 신호등
+      trafficState: 'green', // green | yellow | red
+      trafficAuto: false,
+      trafficTimerId: null,
+
+      // 6. 뽑기
+      coinResult: '청팀',
+      coinSpinning: false,
+      rpsResult: { icon: '✊', name: '바위' },
+      missions: [...DEFAULT_MISSIONS],
+      currentMission: '버튼을 눌러 미션을 뽑아보세요!',
+      missionSpinning: false
+    };
+
+    let confirmCallback = null;
+    let editingTeamIdx = null;
+
+    function loadSavedData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed.teamNames && Array.isArray(parsed.teamNames)) {
+          parsed.teamNames.forEach((n, i) => {
+            if (state.teams[i] && n) state.teams[i].name = n;
+          });
+        }
+        if (parsed.missions && Array.isArray(parsed.missions) && parsed.missions.length) {
+          state.missions = parsed.missions;
+        }
+      } catch (e) {}
+    }
+
+    function savePersistedData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          teamNames: state.teams.map(t => t.name),
+          missions: state.missions
+        }));
+      } catch (e) {}
+    }
+
+    /* =========================================================================
+       3. 공통 헤더 기능 (Wake Lock, Fullscreen, Mute, Toast, Modal)
+       ========================================================================= */
+    async function toggleWakeLock() {
+      SFX.click();
+      if (!('wakeLock' in navigator)) {
+        showToast('이 브라우저는 화면 꺼짐 방지를 지원하지 않아요.', 'slate');
+        return;
+      }
+      try {
+        if (state.wakeLock) {
+          await state.wakeLock.release();
+          state.wakeLock = null;
+          updateWakeLockUI(false);
+          showToast('화면 꺼짐 방지를 해제했어요.', 'slate');
+        } else {
+          state.wakeLock = await navigator.wakeLock.request('screen');
+          state.wakeLock.addEventListener('release', () => {
+            state.wakeLock = null;
+            updateWakeLockUI(false);
+          });
+          updateWakeLockUI(true);
+          showToast('💡 화면 꺼짐 방지 켜짐!', 'emerald');
+        }
+      } catch (e) {
+        showToast('화면 유지를 켤 수 없어요.', 'slate');
+      }
+    }
+
+    function updateWakeLockUI(active) {
+      const btn = document.getElementById('btn-wakelock');
+      if (!btn) return;
+      if (active) {
+        btn.className = 'btn-tactile px-2.5 py-1.5 rounded-xl bg-amber-400/20 border border-amber-400 text-xs font-bold text-amber-300 flex items-center gap-1';
+      } else {
+        btn.className = 'btn-tactile px-2.5 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-300 flex items-center gap-1';
+      }
+    }
+
+    function toggleFullscreen() {
+      SFX.click();
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {
+          showToast('전체화면을 지원하지 않는 환경입니다.', 'slate');
+        });
+      } else {
+        document.exitFullscreen?.();
+      }
+    }
+
+    function toggleMute() {
+      SFX.muted = !SFX.muted;
+      document.getElementById('btn-mute').textContent = SFX.muted ? '🔇' : '🔊';
+      showToast(SFX.muted ? '🔇 효과음 꺼짐' : '🔊 효과음 켜짐', 'slate');
+    }
+
+    function showToast(msg, tone = 'slate') {
+      const box = document.getElementById('toast-container');
+      const colors = {
+        slate: 'bg-slate-800/95 text-white border-slate-600',
+        emerald: 'bg-emerald-600/95 text-white border-emerald-400',
+        amber: 'bg-amber-500/95 text-slate-950 border-amber-300',
+        rose: 'bg-rose-600/95 text-white border-rose-400'
+      };
+      const el = document.createElement('div');
+      el.className = `px-4 py-2 rounded-2xl border font-display text-sm sm:text-base shadow-xl transition-all duration-200 opacity-0 -translate-y-2 ${colors[tone] || colors.slate}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      requestAnimationFrame(() => el.classList.remove('opacity-0', '-translate-y-2'));
+      setTimeout(() => {
+        el.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => el.remove(), 220);
+      }, 1800);
+    }
+
+    function openConfirm(title, msg, onOk) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-msg').textContent = msg;
+      confirmCallback = onOk;
+      const m = document.getElementById('confirm-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      SFX.click();
+    }
+
+    function resolveConfirm(ok) {
+      const m = document.getElementById('confirm-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+      if (ok && confirmCallback) confirmCallback();
+      confirmCallback = null;
+    }
+
+    function openTeamNameModal(idx, event) {
+      if (event) event.stopPropagation();
+      editingTeamIdx = idx;
+      const input = document.getElementById('edit-name-input');
+      input.value = state.teams[idx].name;
+      const m = document.getElementById('edit-name-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      setTimeout(() => input.focus(), 50);
+      SFX.click();
+    }
+
+    function closeTeamNameModal() {
+      const m = document.getElementById('edit-name-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+      editingTeamIdx = null;
+    }
+
+    function saveTeamNameModal() {
+      const val = document.getElementById('edit-name-input').value.trim();
+      if (editingTeamIdx !== null && val) {
+        state.teams[editingTeamIdx].name = val;
+        savePersistedData();
+        SFX.scoreUp();
+      }
+      closeTeamNameModal();
+      renderStage();
+    }
+
+    /* =========================================================================
+       4. 하단 6개 탭 네비게이션 & 라우터
+       ========================================================================= */
+    const TABS = [
+      { id: 'scoreboard', icon: '🏆', label: '점수판' },
+      { id: 'timer',      icon: '⏱️', label: '타이머' },
+      { id: 'jumprope',   icon: '🪢', label: '줄넘기' },
+      { id: 'traffic',    icon: '🚦', label: '신호등' },
+      { id: 'sfx',        icon: '📣', label: '효과음' },
+      { id: 'picker',     icon: '🎲', label: '뽑기' }
+    ];
+
+    function renderBottomNav() {
+      const nav = document.getElementById('bottom-nav');
+      nav.innerHTML = TABS.map(t => {
+        const active = state.activeTab === t.id;
+        return `
+          <button onclick="switchTab('${t.id}')"
+            class="btn-tactile flex flex-col items-center justify-center py-1.5 rounded-2xl transition-colors ${
+              active
+                ? 'bg-sky-500/20 text-sky-300 border border-sky-400/50'
+                : 'text-slate-400 hover:text-slate-200 border border-transparent'
+            }">
+            <span class="text-xl leading-none">${t.icon}</span>
+            <span class="landscape-hide-label text-[11px] font-display mt-1 leading-none">${t.label}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function switchTab(tabId) {
+      if (state.activeTab === tabId) return;
+      // 신호등 자동 모드 중 다른 탭 이동 시 자동 정지
+      if (state.activeTab === 'traffic' && state.trafficAuto) {
+        stopTrafficAuto();
+      }
+      state.activeTab = tabId;
+      SFX.click();
+      renderBottomNav();
+      renderStage();
+    }
+
+    function renderStage() {
+      const stage = document.getElementById('main-stage');
+      switch (state.activeTab) {
+        case 'scoreboard': renderScoreboard(stage); break;
+        case 'timer':      renderTimer(stage); break;
+        case 'jumprope':   renderJumpRope(stage); break;
+        case 'traffic':    renderTrafficLight(stage); break;
+        case 'sfx':        renderSfxBoard(stage); break;
+        case 'picker':     renderPicker(stage); break;
+      }
+    }
+
+    /* =========================================================================
+       [TAB 1] 🏆 점수판 (2팀 / 3팀 / 4팀 풀스크린 전광판)
+       ========================================================================= */
+    function renderScoreboard(stage) {
+      const activeTeams = state.teams.slice(0, state.teamCount);
+      const gridClass =
+        state.teamCount === 2 ? 'grid-cols-1 landscape:grid-cols-2 sm:grid-cols-2' :
+        state.teamCount === 3 ? 'grid-cols-1 landscape:grid-cols-3 sm:grid-cols-3' :
+        'grid-cols-2 landscape:grid-cols-4 sm:grid-cols-2 lg:grid-cols-4';
+
+      stage.innerHTML = `
+        <div class="flex-1 flex flex-col p-2.5 sm:p-3 gap-2.5 min-h-0">
+          <!-- 상단 미니 컨트롤 바 -->
+          <div class="shrink-0 flex flex-wrap items-center justify-between gap-2 bg-slate-900/90 border border-slate-800 rounded-2xl p-1.5">
+            <div class="flex items-center gap-1">
+              ${[2, 3, 4].map(cnt => `
+                <button onclick="setTeamCount(${cnt})"
+                  class="btn-tactile px-3 py-1.5 rounded-xl font-display text-xs sm:text-sm ${
+                    state.teamCount === cnt ? 'bg-sky-500 text-white shadow' : 'bg-slate-800 text-slate-400'
+                  }">${cnt}팀</button>
+              `).join('')}
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              <button onclick="swapTeams()" class="btn-tactile px-2.5 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-amber-300 font-display text-xs sm:text-sm">
+                🔄 교대
+              </button>
+              <button onclick="undoScore()" ${state.scoreHistory.length === 0 ? 'disabled' : ''}
+                class="btn-tactile px-2.5 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-sky-300 font-display text-xs sm:text-sm ${state.scoreHistory.length === 0 ? 'opacity-40' : ''}">
+                ↩️ 취소
+              </button>
+              <button onclick="requestResetScores()" class="btn-tactile px-2.5 py-1.5 rounded-xl bg-rose-950/80 border border-rose-700/60 text-rose-300 font-display text-xs sm:text-sm">
+                ↺ 초기화
+              </button>
+            </div>
+          </div>
+
+          <!-- 팀 분할 전광판 영역 -->
+          <div class="flex-1 grid ${gridClass} gap-2.5 min-h-0">
+            ${activeTeams.map((t, idx) => `
+              <div onclick="changeScore(${idx}, 1)"
+                class="btn-tactile relative ${t.bg} ${t.activeBg} border-2 ${t.border} rounded-3xl p-3 sm:p-5 flex flex-col justify-between items-center cursor-pointer shadow-xl overflow-hidden min-h-[150px]">
+                <!-- 상단: 팀 이름(터치 편집) + 세트 점수 -->
+                <div class="w-full flex items-center justify-between gap-2 z-10">
+                  <button onclick="openTeamNameModal(${idx}, event)"
+                    class="px-3 py-1 rounded-xl bg-black/25 hover:bg-black/35 font-display font-bold text-lg sm:text-2xl text-white flex items-center gap-1 truncate max-w-[65%]">
+                    <span class="truncate">${t.name}</span>
+                    <span class="text-xs opacity-70">✏️</span>
+                  </button>
+
+                  <button onclick="addSetScore(${idx}, event)"
+                    class="px-2.5 py-1 rounded-xl ${t.badge} border border-white/25 font-display text-xs sm:text-sm text-white shrink-0">
+                    세트 <span class="tabular-nums font-black text-amber-300 text-sm sm:text-base">${t.sets}</span> +
+                  </button>
+                </div>
+
+                <!-- 중앙: 초대형 점수 숫자 -->
+                <div id="team-score-${idx}" class="tabular-nums font-black text-white leading-none my-auto drop-shadow-[0_4px_12px_rgba(0,0,0,0.35)]"
+                  style="font-size: clamp(4.5rem, 16vw, 9.5rem);">
+                  ${t.score}
+                </div>
+
+                <!-- 하단: 안내 + 작은 -1 버튼 -->
+                <div class="w-full flex items-center justify-between z-10">
+                  <span class="text-[11px] sm:text-xs font-bold text-white/70">화면 터치 +1</span>
+                  <button onclick="changeScore(${idx}, -1, event)"
+                    class="btn-tactile px-4 py-1.5 rounded-2xl bg-black/30 hover:bg-black/45 border border-white/20 text-white font-display text-base sm:text-lg">
+                    -1
+                  </button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function setTeamCount(cnt) {
+      state.teamCount = cnt;
+      SFX.click();
+      renderStage();
+    }
+
+    function changeScore(idx, delta, event) {
+      if (event) event.stopPropagation();
+      const prev = state.teams[idx].score;
+      const next = Math.max(0, prev + delta);
+      if (next === prev) return;
+
+      state.scoreHistory.push({ type: 'score', idx, prev });
+      if (state.scoreHistory.length > 30) state.scoreHistory.shift();
+
+      state.teams[idx].score = next;
+      if (delta > 0) SFX.scoreUp(); else SFX.scoreDown();
+
+      const el = document.getElementById(`team-score-${idx}`);
+      if (el) {
+        el.textContent = next;
+        el.classList.remove('animate-num-pop');
+        void el.offsetWidth;
+        el.classList.add('animate-num-pop');
+      } else {
+        renderStage();
+      }
+      // 취소 버튼 활성화 반영
+      const undoBtn = document.querySelector('button[onclick="undoScore()"]');
+      if (undoBtn) {
+        undoBtn.disabled = false;
+        undoBtn.classList.remove('opacity-40');
+      }
+    }
+
+    function addSetScore(idx, event) {
+      if (event) event.stopPropagation();
+      state.scoreHistory.push({ type: 'set', idx, prev: state.teams[idx].sets });
+      state.teams[idx].sets += 1;
+      SFX.correct();
+      showToast(`🏆 ${state.teams[idx].name} 세트 +1!`, 'amber');
+      renderStage();
+    }
+
+    function undoScore() {
+      const last = state.scoreHistory.pop();
+      if (!last) return;
+      if (last.type === 'score') state.teams[last.idx].score = last.prev;
+      if (last.type === 'set') state.teams[last.idx].sets = last.prev;
+      SFX.scoreDown();
+      showToast('방금 조작을 되돌렸어요 ↩️', 'slate');
+      renderStage();
+    }
+
+    function swapTeams() {
+      const active = state.teams.slice(0, state.teamCount).reverse();
+      for (let i = 0; i < state.teamCount; i++) {
+        state.teams[i] = active[i];
+      }
+      SFX.click();
+      showToast('🔄 공수(좌우) 교대 완료!', 'amber');
+      renderStage();
+    }
+
+    function requestResetScores() {
+      openConfirm('점수판 초기화', '모든 팀의 점수와 세트 기록을 0으로 초기화할까요?', () => {
+        state.teams.forEach(t => { t.score = 0; t.sets = 0; });
+        state.scoreHistory = [];
+        SFX.whistleShort();
+        showToast('점수판을 초기화했어요!', 'slate');
+        renderStage();
+      });
+    }
+
+    /* =========================================================================
+       [TAB 2] ⏱️ 타이머 (카운트다운 | 스톱워치 | 순환운동 인터벌)
+       ========================================================================= */
+    function formatMMSS(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    }
+
+    function formatStopwatch(ms) {
+      const totalCentis = Math.floor(ms / 10);
+      const cs = totalCentis % 100;
+      const totalSecs = Math.floor(totalCentis / 100);
+      const s = totalSecs % 60;
+      const m = Math.floor(totalSecs / 60);
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${String(cs).padStart(2, '0')}`;
+    }
+
+    function renderTimer(stage) {
+      const sub = state.timerSubTab;
+      let bodyHtml = '';
+
+      if (sub === 'countdown') {
+        let bgClass = 'bg-slate-900 border-slate-800';
+        let textClass = 'text-white';
+        if (state.cdLeft === 0) {
+          bgClass = 'bg-rose-900 border-rose-500';
+          textClass = 'text-amber-300';
+        } else if (state.cdLeft <= 10 && state.cdRunning) {
+          bgClass = 'animate-urgent-bg border-rose-400';
+          textClass = 'text-white';
+        } else if (state.cdLeft <= 30 && state.cdRunning) {
+          bgClass = 'bg-amber-500 border-amber-300';
+          textClass = 'text-slate-950';
+        }
+
+        bodyHtml = `
+          <div id="cd-screen" class="flex-1 flex flex-col justify-between items-center rounded-3xl border-2 p-4 transition-colors duration-300 ${bgClass}">
+            <!-- 원터치 프리셋 -->
+            <div class="w-full flex flex-wrap justify-center gap-1.5">
+              ${[30, 60, 120, 180, 300].map(sec => `
+                <button onclick="setCdPreset(${sec})"
+                  class="btn-tactile px-3 py-1.5 rounded-xl font-display text-xs sm:text-sm ${
+                    state.cdDuration === sec ? 'bg-sky-500 text-white shadow' : 'bg-black/30 text-white/85 border border-white/15'
+                  }">${sec < 60 ? sec + '초' : (sec / 60) + '분'}</button>
+              `).join('')}
+            </div>
+
+            <!-- 초대형 숫자 -->
+            <div id="cd-digits" class="tabular-nums font-black leading-none my-auto ${textClass}"
+              style="font-size: clamp(4.8rem, 22vw, 13rem);">
+              ${formatMMSS(state.cdLeft)}
+            </div>
+
+            <!-- 하단 미세조정 & 시작/초기화 -->
+            <div class="w-full max-w-xl space-y-2.5">
+              <div class="flex justify-center gap-2">
+                <button onclick="adjustCd(-10)" class="btn-tactile px-4 py-2 rounded-xl bg-black/30 border border-white/15 text-white font-display text-sm">-10초</button>
+                <button onclick="adjustCd(10)" class="btn-tactile px-4 py-2 rounded-xl bg-black/30 border border-white/15 text-white font-display text-sm">+10초</button>
+              </div>
+              <div class="flex gap-2.5">
+                <button id="cd-toggle-btn" onclick="toggleCd()"
+                  class="btn-tactile flex-1 py-4 rounded-2xl font-display text-xl sm:text-2xl shadow-lg ${
+                    state.cdRunning ? 'bg-amber-400 text-slate-950' : 'bg-emerald-500 text-white'
+                  }">
+                  ${state.cdRunning ? '⏸️ 일시정지' : '▶️ 시작'}
+                </button>
+                <button onclick="resetCd()" class="btn-tactile px-6 py-4 rounded-2xl bg-slate-800 border border-slate-600 text-white font-display text-lg">
+                  ↺ 초기화
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (sub === 'stopwatch') {
+        bodyHtml = `
+          <div class="flex-1 flex flex-col justify-between bg-slate-900 border-2 border-slate-800 rounded-3xl p-4 gap-3 min-h-0">
+            <div class="text-center my-auto py-2">
+              <div class="text-xs font-bold text-sky-400 mb-1">달리기 · 릴레이 기록 측정</div>
+              <div id="sw-digits" class="tabular-nums font-black text-white leading-none"
+                style="font-size: clamp(3.4rem, 15vw, 8.5rem);">
+                ${formatStopwatch(state.swElapsed)}
+              </div>
+            </div>
+
+            <!-- 랩타임 목록 -->
+            <div class="max-h-36 overflow-y-auto bg-slate-950/70 rounded-2xl p-2.5 border border-slate-800 space-y-1.5">
+              ${state.swLaps.length === 0
+                ? `<div class="text-center text-xs text-slate-500 py-3">랩(순위) 버튼을 눌러 기록을 남겨보세요.</div>`
+                : state.swLaps.map((lap, i) => `
+                  <div class="flex items-center justify-between px-3 py-1.5 rounded-xl bg-slate-900 text-sm">
+                    <span class="font-display text-amber-400">${state.swLaps.length - i}위 기록</span>
+                    <span class="tabular-nums font-bold text-white">${formatStopwatch(lap)}</span>
+                  </div>
+                `).join('')}
+            </div>
+
+            <div class="flex gap-2">
+              <button onclick="toggleSw()" class="btn-tactile flex-1 py-4 rounded-2xl font-display text-xl ${state.swRunning ? 'bg-amber-400 text-slate-950' : 'bg-emerald-500 text-white'}">
+                ${state.swRunning ? '⏸️ 멈춤' : '▶️ 시작'}
+              </button>
+              <button onclick="recordSwLap()" class="btn-tactile px-5 py-4 rounded-2xl bg-sky-500 text-white font-display text-lg">
+                🏁 랩
+              </button>
+              <button onclick="resetSw()" class="btn-tactile px-4 py-4 rounded-2xl bg-slate-800 border border-slate-700 text-slate-200 font-display text-lg">
+                ↺
+              </button>
+            </div>
+          </div>
+        `;
+      } else {
+        // 순환운동 인터벌
+        const isWork = state.ivPhase === 'work';
+        const isDone = state.ivPhase === 'done';
+        const bg = isDone ? 'bg-indigo-900 border-indigo-400' : isWork ? 'bg-emerald-700 border-emerald-400' : 'bg-orange-600 border-orange-300';
+
+        bodyHtml = `
+          <div class="flex-1 flex flex-col justify-between rounded-3xl border-2 p-4 gap-3 transition-colors ${bg}">
+            <!-- 설정 바 (멈춤 상태일 때 조절) -->
+            <div class="grid grid-cols-3 gap-2 bg-black/25 rounded-2xl p-2 text-center">
+              <div>
+                <div class="text-[11px] text-white/80 font-bold">활동(초)</div>
+                <div class="flex items-center justify-center gap-1 mt-1">
+                  <button onclick="adjustIv('work', -5)" class="w-7 h-7 rounded-lg bg-black/35 font-bold">-</button>
+                  <span class="tabular-nums font-black text-base w-8">${state.ivWork}</span>
+                  <button onclick="adjustIv('work', 5)" class="w-7 h-7 rounded-lg bg-black/35 font-bold">+</button>
+                </div>
+              </div>
+              <div>
+                <div class="text-[11px] text-white/80 font-bold">이동/휴식(초)</div>
+                <div class="flex items-center justify-center gap-1 mt-1">
+                  <button onclick="adjustIv('rest', -5)" class="w-7 h-7 rounded-lg bg-black/35 font-bold">-</button>
+                  <span class="tabular-nums font-black text-base w-8">${state.ivRest}</span>
+                  <button onclick="adjustIv('rest', 5)" class="w-7 h-7 rounded-lg bg-black/35 font-bold">+</button>
+                </div>
+              </div>
+              <div>
+                <div class="text-[11px] text-white/80 font-bold">라운드</div>
+                <div class="flex items-center justify-center gap-1 mt-1">
+                  <button onclick="adjustIv('rounds', -1)" class="w-7 h-7 rounded-lg bg-black/35 font-bold">-</button>
+                  <span class="tabular-nums font-black text-base w-8">${state.ivRounds}</span>
+                  <button onclick="adjustIv('rounds', 1)" class="w-7 h-7 rounded-lg bg-black/35 font-bold">+</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 현재 상태 및 초대형 카운트 -->
+            <div class="text-center my-auto">
+              <div class="inline-block px-4 py-1 rounded-full bg-black/30 font-display text-lg sm:text-2xl text-amber-300 mb-2">
+                ${isDone ? '🎉 모든 순환 운동 완료!' : `라운드 ${state.ivCurRound} / ${state.ivRounds} · ${isWork ? '🏃 활동 중!' : '🔄 자리 이동 / 휴식!'}`}
+              </div>
+              <div id="iv-digits" class="tabular-nums font-black text-white leading-none"
+                style="font-size: clamp(5rem, 22vw, 11rem);">
+                ${formatMMSS(state.ivLeft)}
+              </div>
+            </div>
+
+            <div class="flex gap-2.5">
+              <button onclick="toggleIv()" class="btn-tactile flex-1 py-4 rounded-2xl font-display text-xl shadow-lg ${state.ivRunning ? 'bg-amber-400 text-slate-950' : 'bg-white text-slate-950'}">
+                ${state.ivRunning ? '⏸️ 일시정지' : '▶️ 순환 시작'}
+              </button>
+              <button onclick="resetIv()" class="btn-tactile px-6 py-4 rounded-2xl bg-black/35 border border-white/20 text-white font-display text-lg">
+                ↺ 초기화
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      stage.innerHTML = `
+        <div class="flex-1 flex flex-col p-2.5 sm:p-3 gap-2.5 min-h-0">
+          <!-- 타이머 서브탭 -->
+          <div class="shrink-0 grid grid-cols-3 gap-1.5 bg-slate-900 border border-slate-800 p-1 rounded-2xl">
+            <button onclick="setTimerSubTab('countdown')" class="btn-tactile py-2 rounded-xl font-display text-sm ${sub === 'countdown' ? 'bg-sky-500 text-white shadow' : 'text-slate-400'}">⏱️ 카운트다운</button>
+            <button onclick="setTimerSubTab('stopwatch')" class="btn-tactile py-2 rounded-xl font-display text-sm ${sub === 'stopwatch' ? 'bg-sky-500 text-white shadow' : 'text-slate-400'}">🏁 스톱워치</button>
+            <button onclick="setTimerSubTab('interval')" class="btn-tactile py-2 rounded-xl font-display text-sm ${sub === 'interval' ? 'bg-sky-500 text-white shadow' : 'text-slate-400'}">🔄 순환운동</button>
+          </div>
+          ${bodyHtml}
+        </div>
+      `;
+    }
+
+    function setTimerSubTab(sub) {
+      state.timerSubTab = sub;
+      SFX.click();
+      renderStage();
+    }
+
+    // 카운트다운 로직
+    function setCdPreset(sec) {
+      stopCd();
+      state.cdDuration = sec;
+      state.cdLeft = sec;
+      SFX.click();
+      renderStage();
+    }
+    function adjustCd(delta) {
+      state.cdLeft = Math.max(0, state.cdLeft + delta);
+      if (!state.cdRunning) state.cdDuration = state.cdLeft;
+      SFX.click();
+      renderStage();
+    }
+    function toggleCd() {
+      if (state.cdRunning) {
+        stopCd();
+        SFX.click();
+        renderStage();
+      } else {
+        if (state.cdLeft <= 0) state.cdLeft = state.cdDuration;
+        state.cdRunning = true;
+        SFX.whistleShort();
+        state.cdTimerId = setInterval(() => {
+          state.cdLeft--;
+          if (state.cdLeft > 0 && state.cdLeft <= 10) {
+            SFX.beep();
+          } else if (state.cdLeft <= 0) {
+            state.cdLeft = 0;
+            stopCd();
+            SFX.whistleLong();
+            showToast('⏰ 시간 종료!', 'rose');
+          }
+          if (state.activeTab === 'timer' && state.timerSubTab === 'countdown') {
+            renderStage();
+          }
+        }, 1000);
+        renderStage();
+      }
+    }
+    function stopCd() {
+      state.cdRunning = false;
+      if (state.cdTimerId) { clearInterval(state.cdTimerId); state.cdTimerId = null; }
+    }
+    function resetCd() {
+      stopCd();
+      state.cdLeft = state.cdDuration;
+      SFX.click();
+      renderStage();
+    }
+
+    // 스톱워치 로직
+    function toggleSw() {
+      if (state.swRunning) {
+        state.swRunning = false;
+        clearInterval(state.swTimerId);
+        state.swTimerId = null;
+        SFX.click();
+        renderStage();
+      } else {
+        state.swRunning = true;
+        state.swStartAt = Date.now() - state.swElapsed;
+        SFX.click();
+        state.swTimerId = setInterval(() => {
+          state.swElapsed = Date.now() - state.swStartAt;
+          const el = document.getElementById('sw-digits');
+          if (el) el.textContent = formatStopwatch(state.swElapsed);
+        }, 33);
+        renderStage();
+      }
+    }
+    function recordSwLap() {
+      if (state.swElapsed <= 0) return;
+      state.swLaps.unshift(state.swElapsed);
+      SFX.scoreUp();
+      renderStage();
+    }
+    function resetSw() {
+      state.swRunning = false;
+      clearInterval(state.swTimerId);
+      state.swTimerId = null;
+      state.swElapsed = 0;
+      state.swLaps = [];
+      SFX.click();
+      renderStage();
+    }
+
+    // 순환운동 인터벌 로직
+    function adjustIv(field, delta) {
+      if (state.ivRunning) return;
+      if (field === 'work') state.ivWork = Math.max(5, state.ivWork + delta);
+      if (field === 'rest') state.ivRest = Math.max(5, state.ivRest + delta);
+      if (field === 'rounds') state.ivRounds = Math.max(1, Math.min(20, state.ivRounds + delta));
+      state.ivCurRound = 1;
+      state.ivPhase = 'work';
+      state.ivLeft = state.ivWork;
+      SFX.click();
+      renderStage();
+    }
+    function toggleIv() {
+      if (state.ivRunning) {
+        state.ivRunning = false;
+        clearInterval(state.ivTimerId);
+        state.ivTimerId = null;
+        SFX.click();
+        renderStage();
+      } else {
+        if (state.ivPhase === 'done') {
+          state.ivCurRound = 1;
+          state.ivPhase = 'work';
+          state.ivLeft = state.ivWork;
+        }
+        state.ivRunning = true;
+        SFX.whistleShort();
+        state.ivTimerId = setInterval(() => {
+          state.ivLeft--;
+          if (state.ivLeft > 0 && state.ivLeft <= 3) {
+            SFX.beep();
+          } else if (state.ivLeft <= 0) {
+            if (state.ivPhase === 'work') {
+              if (state.ivCurRound >= state.ivRounds) {
+                state.ivPhase = 'done';
+                state.ivLeft = 0;
+                state.ivRunning = false;
+                clearInterval(state.ivTimerId);
+                SFX.cheer();
+              } else {
+                state.ivPhase = 'rest';
+                state.ivLeft = state.ivRest;
+                SFX.whistleShort();
+              }
+            } else {
+              state.ivCurRound++;
+              state.ivPhase = 'work';
+              state.ivLeft = state.ivWork;
+              SFX.whistleShort();
+            }
+          }
+          if (state.activeTab === 'timer' && state.timerSubTab === 'interval') {
+            renderStage();
+          }
+        }, 1000);
+        renderStage();
+      }
+    }
+    function resetIv() {
+      state.ivRunning = false;
+      clearInterval(state.ivTimerId);
+      state.ivTimerId = null;
+      state.ivCurRound = 1;
+      state.ivPhase = 'work';
+      state.ivLeft = state.ivWork;
+      SFX.click();
+      renderStage();
+    }
+
+    /* =========================================================================
+       [TAB 3] 🪢 줄넘기 계수기 (1인 / 2인 / 4인 + 타이머 연동)
+       ========================================================================= */
+    function renderJumpRope(stage) {
+      const pCount = state.jrPlayers;
+      const colors = [
+        'bg-sky-600 border-sky-400',
+        'bg-rose-600 border-rose-400',
+        'bg-amber-500 border-amber-300',
+        'bg-emerald-600 border-emerald-400'
+      ];
+      const names = ['1번', '2번', '3번', '4번'];
+
+      let counterArea = '';
+      if (pCount === 1) {
+        counterArea = `
+          <div class="flex-1 flex flex-col items-center justify-center gap-3 min-h-0">
+            ${state.jrLocked ? `
+              <div class="px-5 py-2 rounded-full bg-amber-400 text-slate-950 font-display font-bold text-lg animate-num-pop shadow-lg">
+                🎉 측정 완료! 최종 기록: ${state.jrCounts[0]}회
+              </div>
+            ` : ''}
+            <button onclick="tapJumpRope(0)"
+              class="btn-tactile w-full flex-1 rounded-[2.2rem] border-4 ${state.jrLocked ? 'bg-slate-800 border-amber-400 opacity-90' : 'bg-gradient-to-b from-sky-500 to-blue-700 border-sky-300'} flex flex-col items-center justify-center shadow-2xl min-h-[220px]">
+              <span class="font-display text-sm sm:text-base text-white/80 mb-2">
+                ${state.jrLocked ? '기록이 잠겼습니다 (초기화 후 재측정)' : '화면을 톡톡 눌러 카운트!'}
+              </span>
+              <span id="jr-num-0" class="tabular-nums font-black text-white leading-none" style="font-size: clamp(6rem, 26vw, 13rem);">
+                ${state.jrCounts[0]}
+              </span>
+              <span class="font-display text-lg text-sky-200 mt-2">회</span>
+            </button>
+
+            <div class="w-full flex gap-2">
+              <button onclick="adjustJumpRope(0, -1)" class="btn-tactile flex-1 py-3 rounded-2xl bg-slate-800 border border-slate-700 font-display text-lg text-slate-200">-1 보정</button>
+              <button onclick="resetJumpRope()" class="btn-tactile flex-1 py-3 rounded-2xl bg-rose-950/80 border border-rose-700/60 font-display text-lg text-rose-300">↺ 초기화</button>
+            </div>
+          </div>
+        `;
+      } else {
+        const gridCls = pCount === 2 ? 'grid-cols-1 landscape:grid-cols-2 sm:grid-cols-2' : 'grid-cols-2';
+        counterArea = `
+          <div class="flex-1 grid ${gridCls} gap-2.5 min-h-0">
+            ${Array.from({ length: pCount }, (_, i) => `
+              <div onclick="tapJumpRope(${i})"
+                class="btn-tactile ${colors[i]} border-2 rounded-3xl p-3 flex flex-col justify-between items-center cursor-pointer shadow-lg ${state.jrLocked ? 'opacity-85' : ''}">
+                <div class="w-full flex items-center justify-between">
+                  <span class="px-2.5 py-0.5 rounded-lg bg-black/25 font-display text-sm">${names[i]}</span>
+                  <button onclick="adjustJumpRope(${i}, -1, event)" class="px-2.5 py-0.5 rounded-lg bg-black/30 font-bold text-xs">-1</button>
+                </div>
+                <div id="jr-num-${i}" class="tabular-nums font-black text-white leading-none my-auto" style="font-size: clamp(3.5rem, 13vw, 7rem);">
+                  ${state.jrCounts[i]}
+                </div>
+                <span class="text-[11px] text-white/75 font-bold">${state.jrLocked ? '🔒 완료' : '터치 +1'}</span>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      stage.innerHTML = `
+        <div class="flex-1 flex flex-col p-2.5 sm:p-3 gap-2.5 min-h-0">
+          <!-- 상단 인원 & 타이머 연동 바 -->
+          <div class="shrink-0 flex flex-wrap items-center justify-between gap-2 bg-slate-900 border border-slate-800 rounded-2xl p-1.5">
+            <div class="flex items-center gap-1">
+              ${[1, 2, 4].map(n => `
+                <button onclick="setJrPlayers(${n})" class="btn-tactile px-2.5 py-1.5 rounded-xl font-display text-xs sm:text-sm ${state.jrPlayers === n ? 'bg-sky-500 text-white' : 'bg-slate-800 text-slate-400'}">${n}인</button>
+              `).join('')}
+            </div>
+
+            <div class="flex items-center gap-1">
+              ${[{v:0, l:'자유'}, {v:30, l:'30초'}, {v:60, l:'1분'}].map(t => `
+                <button onclick="setJrTimerMode(${t.v})" class="btn-tactile px-2.5 py-1.5 rounded-xl font-display text-xs sm:text-sm ${state.jrTimerMode === t.v ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-400'}">${t.l}</button>
+              `).join('')}
+              ${state.jrTimerMode > 0 ? `
+                <button onclick="toggleJrTimer()" class="btn-tactile px-3 py-1.5 rounded-xl font-display text-xs sm:text-sm ${state.jrRunning ? 'bg-rose-500 text-white' : 'bg-emerald-500 text-white'}">
+                  ${state.jrRunning ? `⏱️ ${state.jrLeft}초` : '▶️ 시작'}
+                </button>
+              ` : ''}
+              ${pCount > 1 ? `<button onclick="resetJumpRope()" class="btn-tactile px-2.5 py-1.5 rounded-xl bg-slate-800 text-rose-300 font-display text-xs">↺</button>` : ''}
+            </div>
+          </div>
+
+          ${counterArea}
+        </div>
+      `;
+    }
+
+    function setJrPlayers(n) {
+      state.jrPlayers = n;
+      SFX.click();
+      renderStage();
+    }
+    function setJrTimerMode(sec) {
+      stopJrTimer();
+      state.jrTimerMode = sec;
+      state.jrLeft = sec;
+      state.jrLocked = false;
+      SFX.click();
+      renderStage();
+    }
+    function toggleJrTimer() {
+      if (state.jrRunning) {
+        stopJrTimer();
+        SFX.click();
+        renderStage();
+      } else {
+        if (state.jrLocked || state.jrLeft <= 0) {
+          state.jrCounts = [0, 0, 0, 0];
+          state.jrLeft = state.jrTimerMode;
+          state.jrLocked = false;
+        }
+        state.jrRunning = true;
+        SFX.whistleShort();
+        state.jrTimerId = setInterval(() => {
+          state.jrLeft--;
+          if (state.jrLeft > 0 && state.jrLeft <= 5) SFX.beep();
+          if (state.jrLeft <= 0) {
+            state.jrLeft = 0;
+            state.jrLocked = true;
+            stopJrTimer();
+            SFX.correct();
+            showToast('⏰ 줄넘기 측정 종료! 기록이 잠겼어요.', 'amber');
+          }
+          if (state.activeTab === 'jumprope') renderStage();
+        }, 1000);
+        renderStage();
+      }
+    }
+    function stopJrTimer() {
+      state.jrRunning = false;
+      if (state.jrTimerId) { clearInterval(state.jrTimerId); state.jrTimerId = null; }
+    }
+    function tapJumpRope(idx) {
+      if (state.jrLocked) {
+        SFX.wrong();
+        return;
+      }
+      // 타이머 연동 모드인데 아직 시작 안 했으면 첫 터치에 자동 시작
+      if (state.jrTimerMode > 0 && !state.jrRunning) {
+        toggleJrTimer();
+      }
+      state.jrCounts[idx]++;
+      SFX.click();
+      const el = document.getElementById(`jr-num-${idx}`);
+      if (el) {
+        el.textContent = state.jrCounts[idx];
+        el.classList.remove('animate-num-pop');
+        void el.offsetWidth;
+        el.classList.add('animate-num-pop');
+      }
+    }
+    function adjustJumpRope(idx, delta, event) {
+      if (event) event.stopPropagation();
+      state.jrCounts[idx] = Math.max(0, state.jrCounts[idx] + delta);
+      SFX.scoreDown();
+      renderStage();
+    }
+    function resetJumpRope() {
+      stopJrTimer();
+      state.jrCounts = [0, 0, 0, 0];
+      state.jrLeft = state.jrTimerMode;
+      state.jrLocked = false;
+      SFX.click();
+      showToast('줄넘기 기록을 초기화했어요!', 'slate');
+      renderStage();
+    }
+
+    /* =========================================================================
+       [TAB 4] 🚦 전신 반응 신호등 (레드라이트·그린라이트)
+       ========================================================================= */
+    function renderTrafficLight(stage) {
+      const cfg = {
+        green:  { bg: 'bg-emerald-500', icon: '🏃', title: '출발! 뛰어!', sub: '신나게 움직이세요!' },
+        yellow: { bg: 'bg-amber-400 text-slate-950', icon: '⚠️', title: '천천히! 주의!', sub: '속도를 줄이고 준비하세요!' },
+        red:    { bg: 'bg-rose-600', icon: '🛑', title: '얼음! 멈춰!', sub: '그대로 정지!' }
+      }[state.trafficState];
+
+      stage.innerHTML = `
+        <div class="flex-1 flex flex-col justify-between p-4 transition-colors duration-200 ${cfg.bg}">
+          <div class="flex justify-end">
+            <button onclick="toggleTrafficAuto()"
+              class="btn-tactile px-4 py-2 rounded-2xl font-display text-sm sm:text-base shadow-lg border-2 ${
+                state.trafficAuto ? 'bg-slate-950 text-amber-300 border-amber-300' : 'bg-black/30 text-white border-white/30'
+              }">
+              ${state.trafficAuto ? '🤖 자동 랜덤 켜짐 (끄기)' : '🤖 자동 랜덤 모드'}
+            </button>
+          </div>
+
+          <div class="text-center my-auto space-y-3">
+            <div style="font-size: clamp(5rem, 20vw, 10rem);" class="leading-none animate-num-pop">${cfg.icon}</div>
+            <div class="font-display font-bold leading-tight drop-shadow" style="font-size: clamp(2.6rem, 10vw, 5.5rem);">${cfg.title}</div>
+            <div class="font-bold text-base sm:text-xl opacity-90">${cfg.sub}</div>
+          </div>
+
+          <!-- 하단 3색 대형 수동 버튼 -->
+          <div class="grid grid-cols-3 gap-2.5 max-w-xl w-full mx-auto">
+            <button onclick="setTraffic('green', true)" class="btn-tactile py-4 rounded-2xl bg-emerald-700 border-2 border-white/60 text-white font-display text-lg shadow-lg">🟢 출발</button>
+            <button onclick="setTraffic('yellow', true)" class="btn-tactile py-4 rounded-2xl bg-amber-500 border-2 border-white/60 text-slate-950 font-display text-lg shadow-lg">🟡 주의</button>
+            <button onclick="setTraffic('red', true)" class="btn-tactile py-4 rounded-2xl bg-rose-800 border-2 border-white/60 text-white font-display text-lg shadow-lg">🔴 얼음</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function setTraffic(next, manual = false) {
+      if (manual && state.trafficAuto) stopTrafficAuto();
+      state.trafficState = next;
+      if (next === 'green') SFX.trafficGreen();
+      else if (next === 'yellow') SFX.trafficYellow();
+      else SFX.trafficRed();
+      renderStage();
+    }
+
+    function toggleTrafficAuto() {
+      if (state.trafficAuto) {
+        stopTrafficAuto();
+        showToast('자동 랜덤 모드를 껐어요.', 'slate');
+      } else {
+        state.trafficAuto = true;
+        showToast('🤖 2~5초 간격 자동 전환 시작!', 'amber');
+        scheduleNextTraffic();
+      }
+      renderStage();
+    }
+
+    function scheduleNextTraffic() {
+      if (!state.trafficAuto) return;
+      const delay = 2000 + Math.floor(Math.random() * 3000);
+      state.trafficTimerId = setTimeout(() => {
+        if (!state.trafficAuto) return;
+        const pool = ['green', 'yellow', 'red'].filter(c => c !== state.trafficState);
+        const next = pool[Math.floor(Math.random() * pool.length)];
+        setTraffic(next, false);
+        scheduleNextTraffic();
+      }, delay);
+    }
+
+    function stopTrafficAuto() {
+      state.trafficAuto = false;
+      if (state.trafficTimerId) { clearTimeout(state.trafficTimerId); state.trafficTimerId = null; }
+    }
+
+    /* =========================================================================
+       [TAB 5] 📣 전자 호루라기 & 효과음 보드 (2x4 컬러 타일)
+       ========================================================================= */
+    const SFX_TILES = [
+      { id: 'whistleShort', icon: '📣', title: '짧은 호루라기', sub: '삐!', bg: 'from-amber-400 to-orange-500 text-slate-950' },
+      { id: 'whistleLong',  icon: '📢', title: '긴 호루라기',   sub: '삐이이~ (1.4초)', bg: 'from-orange-500 to-rose-600 text-white' },
+      { id: 'startGun',     icon: '🔫', title: '출발 신호',     sub: '준비~ 땅!', bg: 'from-sky-400 to-blue-600 text-white' },
+      { id: 'clapRhythm',   icon: '👏', title: '집중 박수',     sub: '짝-짝-짝짝짝', bg: 'from-indigo-500 to-purple-600 text-white' },
+      { id: 'correct',      icon: '⭕', title: '정답 / 성공',   sub: '딩동댕 팡파르', bg: 'from-emerald-400 to-teal-600 text-white' },
+      { id: 'wrong',        icon: '❌', title: '땡! (아쉬움)',  sub: '오답 버저', bg: 'from-rose-500 to-red-700 text-white' },
+      { id: 'cheer',        icon: '🎉', title: '환호 & 박수',   sub: '우승 축하!', bg: 'from-pink-500 to-fuchsia-600 text-white' },
+      { id: 'bell',         icon: '🔔', title: '집합 종소리',   sub: '정리 · 모이기', bg: 'from-yellow-300 to-amber-500 text-slate-950' }
+    ];
+
+    function renderSfxBoard(stage) {
+      stage.innerHTML = `
+        <div class="flex-1 flex flex-col p-3 gap-2.5 min-h-0">
+          <div class="text-center text-xs sm:text-sm text-slate-400 font-bold">
+            블루투스 스피커에 연결하면 강당 전체에 또렷하게 울려 퍼집니다 🔊
+          </div>
+          <div class="flex-1 grid grid-cols-2 landscape:grid-cols-4 sm:grid-cols-4 gap-2.5 min-h-0">
+            ${SFX_TILES.map(t => `
+              <button onclick="triggerSfxTile(this, '${t.id}')"
+                class="btn-tactile rounded-3xl bg-gradient-to-br ${t.bg} p-3 flex flex-col items-center justify-center text-center shadow-xl border border-white/20">
+                <span class="text-4xl sm:text-5xl mb-1.5 leading-none">${t.icon}</span>
+                <span class="font-display font-bold text-lg sm:text-xl leading-tight">${t.title}</span>
+                <span class="text-[11px] sm:text-xs font-bold opacity-80 mt-0.5">${t.sub}</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function triggerSfxTile(btn, fnName) {
+      if (SFX[fnName]) SFX[fnName]();
+      btn.classList.remove('animate-tile-pulse');
+      void btn.offsetWidth;
+      btn.classList.add('animate-tile-pulse');
+    }
+
+    /* =========================================================================
+       [TAB 6] 🎲 초스피드 선공 & 미션 뽑기
+       ========================================================================= */
+    function renderPicker(stage) {
+      stage.innerHTML = `
+        <div class="flex-1 p-3 space-y-4 max-w-3xl w-full mx-auto">
+          <!-- 상단: 선공 정하기 (동전 던지기 + 가위바위보) -->
+          <div class="grid grid-cols-2 gap-3">
+            <!-- 동전 던지기 -->
+            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-4 flex flex-col items-center justify-between text-center gap-3">
+              <div class="font-display text-sm text-sky-400">🪙 선공 동전 던지기</div>
+              <div id="coin-disc" class="w-24 h-24 rounded-full border-4 flex items-center justify-center font-display font-bold text-2xl shadow-xl ${
+                state.coinResult === '청팀' ? 'bg-blue-600 border-sky-300 text-white' : 'bg-rose-600 border-rose-300 text-white'
+              }">
+                ${state.coinResult}
+              </div>
+              <button onclick="tossCoin()" class="btn-tactile w-full py-2.5 rounded-2xl bg-sky-500 text-white font-display text-base">
+                동전 던지기!
+              </button>
+            </div>
+
+            <!-- 가위바위보 -->
+            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-4 flex flex-col items-center justify-between text-center gap-3">
+              <div class="font-display text-sm text-amber-400">✊ 랜덤 가위바위보</div>
+              <div id="rps-box" class="w-24 h-24 rounded-3xl bg-slate-800 border-2 border-amber-400/50 flex flex-col items-center justify-center shadow-xl">
+                <span class="text-5xl leading-none">${state.rpsResult.icon}</span>
+                <span class="font-display text-xs text-amber-300 mt-1">${state.rpsResult.name}</span>
+              </div>
+              <button onclick="rollRps()" class="btn-tactile w-full py-2.5 rounded-2xl bg-amber-400 text-slate-950 font-display text-base">
+                가위바위보!
+              </button>
+            </div>
+          </div>
+
+          <!-- 하단: 릴레이/몸풀기 미션 룰렛 -->
+          <div class="bg-slate-900 border-2 border-indigo-500/50 rounded-3xl p-4 space-y-4 shadow-xl">
+            <div class="flex items-center justify-between">
+              <span class="font-display text-lg text-indigo-300">🎯 릴레이 · 몸풀기 미션 뽑기</span>
+              <span class="text-xs font-bold text-slate-400">총 ${state.missions.length}개</span>
+            </div>
+
+            <div id="mission-display" class="min-h-[96px] rounded-2xl bg-slate-950 border-2 border-indigo-400/40 p-4 flex items-center justify-center text-center font-display font-bold text-2xl sm:text-3xl text-amber-300 break-keep">
+              ${state.currentMission}
+            </div>
+
+            <button onclick="spinMission()" ${state.missionSpinning ? 'disabled' : ''}
+              class="btn-tactile w-full py-4 rounded-2xl bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 text-white font-display text-xl shadow-lg">
+              ${state.missionSpinning ? '🎲 미션 뽑는 중...' : '🎲 랜덤 미션 뽑기!'}
+            </button>
+
+            <!-- 미션 추가/삭제 -->
+            <div class="pt-2 border-t border-slate-800 space-y-2.5">
+              <div class="flex gap-2">
+                <input id="new-mission-input" type="text" placeholder="새 미션 추가 (예: 토끼뜀으로 반환점 돌기)"
+                  class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 focus:border-indigo-400 outline-none text-sm text-white"
+                  onkeydown="if(event.key==='Enter') addMission()">
+                <button onclick="addMission()" class="btn-tactile px-4 py-2.5 rounded-xl bg-indigo-500 text-white font-display text-sm">추가</button>
+              </div>
+              <div class="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto">
+                ${state.missions.map((m, i) => `
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-800 border border-slate-700 text-xs text-slate-300">
+                    <span>${m}</span>
+                    <button onclick="deleteMission(${i})" class="text-rose-400 hover:text-rose-300 font-bold">✕</button>
+                  </span>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function tossCoin() {
+      if (state.coinSpinning) return;
+      state.coinSpinning = true;
+      SFX.click();
+      const disc = document.getElementById('coin-disc');
+      if (disc) {
+        disc.classList.remove('animate-coin');
+        void disc.offsetWidth;
+        disc.classList.add('animate-coin');
+      }
+      setTimeout(() => {
+        state.coinResult = Math.random() < 0.5 ? '청팀' : '백팀';
+        state.coinSpinning = false;
+        SFX.correct();
+        renderStage();
+      }, 650);
+    }
+
+    function rollRps() {
+      const items = [
+        { icon: '✌️', name: '가위' },
+        { icon: '✊', name: '바위' },
+        { icon: '✋', name: '보' }
+      ];
+      let ticks = 0;
+      SFX.click();
+      const iv = setInterval(() => {
+        state.rpsResult = items[Math.floor(Math.random() * 3)];
+        const box = document.getElementById('rps-box');
+        if (box) {
+          box.innerHTML = `<span class="text-5xl leading-none">${state.rpsResult.icon}</span><span class="font-display text-xs text-amber-300 mt-1">${state.rpsResult.name}</span>`;
+        }
+        ticks++;
+        if (ticks >= 8) {
+          clearInterval(iv);
+          SFX.scoreUp();
+        }
+      }, 65);
+    }
+
+    function spinMission() {
+      if (state.missionSpinning || !state.missions.length) return;
+      state.missionSpinning = true;
+      renderStage();
+      let count = 0;
+      const totalTicks = 14;
+      const iv = setInterval(() => {
+        const pick = state.missions[Math.floor(Math.random() * state.missions.length)];
+        state.currentMission = pick;
+        const el = document.getElementById('mission-display');
+        if (el) el.textContent = pick;
+        SFX.click();
+        count++;
+        if (count >= totalTicks) {
+          clearInterval(iv);
+          state.missionSpinning = false;
+          SFX.correct();
+          renderStage();
+        }
+      }, 75);
+    }
+
+    function addMission() {
+      const input = document.getElementById('new-mission-input');
+      const val = input.value.trim();
+      if (!val) return;
+      state.missions.unshift(val);
+      savePersistedData();
+      SFX.scoreUp();
+      renderStage();
+    }
+
+    function deleteMission(idx) {
+      if (state.missions.length <= 1) {
+        showToast('최소 1개의 미션은 남겨두세요!', 'amber');
+        return;
+      }
+      state.missions.splice(idx, 1);
+      savePersistedData();
+      SFX.click();
+      renderStage();
+    }
+
+    /* =========================================================================
+       5. 앱 초기화
+       ========================================================================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      loadSavedData();
+      renderBottomNav();
+      renderStage();
+    });
+  </script>
+</body>
+</html>
